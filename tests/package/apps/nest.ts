@@ -2,7 +2,7 @@ import { Controller, Get, Module, Req, UseGuards } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JwtAuthGuard, UseJwtAuth } from 'jwt-flex/nest';
 import 'reflect-metadata';
-import { checkEs256, checkProtected, checkRs256, ec, rsa, secret } from './check.js';
+import { checkEs256, checkProtected, checkRs256, es256Options, rsa, secret } from './check.js';
 
 @Controller('guard')
 @UseGuards(new JwtAuthGuard({ secret }))
@@ -47,7 +47,7 @@ class Rs256Controller {
 }
 
 @Controller('es256')
-@UseJwtAuth({ secret: ec.publicKey, algorithm: 'ES256' })
+@UseJwtAuth(es256Options)
 class Es256Controller {
   @Get()
   get(@Req() req: any) {

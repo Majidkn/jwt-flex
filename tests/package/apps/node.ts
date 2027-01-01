@@ -3,7 +3,7 @@ import { type NodeJwtOptions, TokenErrorCode, verifyRequest } from 'jwt-flex/nod
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { checkEs256, checkProtected, checkRs256, ec, rsa, secret } from './check.js';
+import { checkEs256, checkProtected, checkRs256, es256Options, rsa, secret } from './check.js';
 
 async function withServer(options: NodeJwtOptions, check: (url: string) => Promise<void>) {
   const server = createServer(async (req, res) => {
@@ -29,7 +29,7 @@ async function main() {
     assert.equal(body.error.code, TokenErrorCode.MISSING);
   });
   await withServer({ secret: rsa.publicKey, algorithm: 'RS256' }, checkRs256);
-  await withServer({ secret: ec.publicKey, algorithm: 'ES256' }, checkEs256);
+  await withServer(es256Options, checkEs256);
 }
 
 main().catch((error) => {

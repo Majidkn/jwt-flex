@@ -143,22 +143,42 @@ describe('Token Functions', () => {
       expect(mockVerify).toHaveBeenCalledWith(validToken, secret, { algorithms: ['HS384'] });
     });
 
-    it('should handle unknown jwt errors', async () => {
-      const mockVerify = jest.spyOn(jwt, 'verify');
-      mockVerify.mockImplementationOnce(() => {
-        throw new Error('Unknown error');
+    it('should refuse the token and keep the cause of unknown errors', async () => {
+      const error = new Error('Unknown error');
+      jest.spyOn(jwt, 'verify').mockImplementationOnce(() => {
+        throw error;
       });
 
-      await expect(verifyToken(validToken, { secret })).rejects.toThrow('Unknown error');
+      const result = verifyToken(validToken, { secret });
+      await expect(result).rejects.toBeInstanceOf(InvalidTokenError);
+      await expect(result).rejects.toMatchObject({ cause: error });
     });
 
-    it('should handle non-Error verification failures', async () => {
-      const mockVerify = jest.spyOn(jwt, 'verify');
-      mockVerify.mockImplementationOnce(() => {
-        throw new Error('Non-error thrown');
-      });
+    it('should show a missing secret in the cause', async () => {
+      jest.restoreAllMocks();
+      const signed = await signToken(payload, { secret });
 
-      await expect(verifyToken(validToken, { secret })).rejects.toThrow('Non-error thrown');
+      await expect(verifyToken(signed, { secret: '' })).rejects.toMatchObject({
+        name: 'InvalidTokenError',
+        cause: { message: 'secret or public key must be provided' },
+      });
+    });
+
+    it("should refuse a token whose algorithm is allowed but doesn't fit the key", async () => {
+      jest.restoreAllMocks();
+      const { publicKey } = generateKeyPairSync('ec', {
+        namedCurve: 'P-256',
+        publicKeyEncoding: { type: 'spki', format: 'pem' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      });
+      const header = Buffer.from('{"alg":"ES384","typ":"JWT"}').toString('base64url');
+      const crafted = `${header}.${Buffer.from('{}').toString('base64url')}.AAAA`;
+
+      const result = verifyToken(crafted, { secret: publicKey, algorithms: ['ES256', 'ES384'] });
+      await expect(result).rejects.toBeInstanceOf(InvalidTokenError);
+      await expect(result).rejects.toMatchObject({
+        cause: { message: expect.stringContaining('requires curve') },
+      });
     });
   });
 });

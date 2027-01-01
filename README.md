@@ -290,9 +290,9 @@ The library provides specific error classes for better error handling:
 ### Error Types
 
 - `TokenExpiredError` - Thrown when the token has expired
-- `InvalidTokenError` - Thrown when the token signature is invalid
+- `InvalidTokenError` - Thrown when the token signature is invalid, or when the token can't be verified for another reason. Its `cause` is the original error
 - `MalformedTokenError` - Thrown when the token format is invalid
-- `HttpError` - Used in Fastify middleware for HTTP-specific errors (includes status code)
+- `HttpError` - Used in Fastify middleware for HTTP-specific errors (includes status code). Its `cause` is the original error, such as `TokenExpiredError`
 
 ### Error Handling Example
 
@@ -315,6 +315,24 @@ try {
   } else {
     console.error('Unknown error:', error);
     // Handle other errors
+  }
+}
+```
+
+### When Every Token Is Refused
+
+The secret or key may be missing, or may not fit `algorithms`. Clients only see a refused token, but the `cause` of `InvalidTokenError` tells you what is wrong:
+
+- **NestJS**: read `exception.cause.cause` in an exception filter
+- **Fastify**: turn on the logger, which prints the whole chain, or read `error.cause.cause` in an `onError` hook or error handler
+- **Express and pure Node.js**: call `verifyToken` directly with the same options and a token that should work, and log the `cause`
+
+```typescript
+try {
+  await verifyToken(token, { secret: publicKey, algorithms: ['RS256'] });
+} catch (error) {
+  if (error instanceof InvalidTokenError) {
+    console.error(error.cause);
   }
 }
 ```
