@@ -1,70 +1,59 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { NoTokenError } from '../core/errors';
+import { applyDecorators, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  InvalidTokenError,
+  MalformedTokenError,
+  NoTokenError,
+  TokenExpiredError,
+} from '../core/errors';
 import { extractToken } from '../core/extractors';
 import { verifyToken } from '../core/token';
 import { NestJwtOptions } from '../types/middleware';
+import { toVerifyOptions } from './options';
 
 export type { NestJwtOptions };
 
+const isTokenError = (error: unknown): error is Error =>
+  error instanceof NoTokenError ||
+  error instanceof TokenExpiredError ||
+  error instanceof InvalidTokenError ||
+  error instanceof MalformedTokenError;
+
+/**
+ * Guard that verifies the request's JWT and sets the payload on `request.user`.
+ * Answers 401 when the token is missing or not valid. The original error is the exception's `cause`.
+ */
 export class JwtAuthGuard<T extends object> implements CanActivate {
   constructor(private readonly options: NestJwtOptions) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const { credentialsRequired = true, ...tokenOptions } = this.options;
+    const { credentialsRequired = true } = this.options;
     const request = context.switchToHttp().getRequest();
 
     try {
       const token = extractToken(request, this.options);
 
-      if (!token && credentialsRequired) {
-        throw new NoTokenError();
-      }
-
       if (!token) {
+        if (credentialsRequired) {
+          throw new NoTokenError();
+        }
         return true;
       }
 
-      const payload = await verifyToken<T>(token, tokenOptions);
-      request.user = payload;
+      request.user = await verifyToken<T>(token, toVerifyOptions(this.options));
       return true;
     } catch (error) {
-      if (error instanceof Error) {
-        throw error;
+      if (isTokenError(error)) {
+        throw new UnauthorizedException(error.message, { cause: error });
       }
-      throw new Error('Unknown error');
+      throw error;
     }
   }
 }
 
-export function UseJwtAuth<T extends object>(options: NestJwtOptions) {
-  const guard = new JwtAuthGuard<T>(options);
-
-  return function (
-    target: any,
-    propertyKey?: string | symbol,
-    descriptor?: PropertyDescriptor,
-  ): any {
-    if (!propertyKey) {
-      // Class decorator
-      const originalClass = target;
-      return class extends originalClass {
-        async testMethod(context: ExecutionContext) {
-          await guard.canActivate(context);
-          const request = context.switchToHttp().getRequest();
-          const token = request.headers.authorization?.split(' ')[1] ?? '';
-          const payload = await verifyToken<T>(token, options);
-          request.user = payload;
-          return super.testMethod(context);
-        }
-      };
-    }
-
-    // Method decorator
-    const originalMethod = descriptor?.value;
-    descriptor!.value = async function (context: ExecutionContext) {
-      await guard.canActivate(context);
-      return originalMethod.apply(this, [context]);
-    };
-    return descriptor;
-  };
+/**
+ * Protects a controller or a single route handler with `JwtAuthGuard`.
+ */
+export function UseJwtAuth(options: NestJwtOptions): ClassDecorator & MethodDecorator {
+  return applyDecorators(UseGuards(new JwtAuthGuard(options)));
 }

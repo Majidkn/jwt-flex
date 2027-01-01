@@ -1,15 +1,27 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { InvalidTokenError, MalformedTokenError, TokenExpiredError } from '../core/errors';
+import {
+  HttpError,
+  InvalidTokenError,
+  MalformedTokenError,
+  TokenExpiredError,
+} from '../core/errors';
 import { extractToken } from '../core/extractors';
 import { verifyToken } from '../core/token';
-import { HttpError } from '../types/http';
 import { FastifyJwtOptions } from '../types/middleware';
+import { toVerifyOptions } from './options';
 
 export type { FastifyJwtOptions };
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    user?: unknown;
+  }
+}
+
 async function jwtPlugin<T extends object>(fastify: FastifyInstance, options: FastifyJwtOptions) {
-  const { credentialsRequired = true, ...tokenOptions } = options;
+  const { credentialsRequired = true } = options;
+  const verifyOptions = toVerifyOptions(options);
 
   fastify.decorateRequest('user', null);
 
@@ -24,7 +36,7 @@ async function jwtPlugin<T extends object>(fastify: FastifyInstance, options: Fa
         return;
       }
 
-      const payload = await verifyToken<T>(token, tokenOptions);
+      const payload = await verifyToken<T>(token, verifyOptions);
       request.user = payload;
     } catch (error) {
       const errorMap = {
@@ -44,5 +56,5 @@ async function jwtPlugin<T extends object>(fastify: FastifyInstance, options: Fa
 
 export const fastifyPlugin = fp(jwtPlugin, {
   name: 'fastify-jwt-auth',
-  fastify: '4.x',
+  fastify: '4.x || 5.x',
 });

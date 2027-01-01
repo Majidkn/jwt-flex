@@ -1,1 +1,6 @@
-export { NodeJwtOptions, VerifyRequestResult, verifyRequest } from './middleware/node';
+export {
+  NodeJwtOptions,
+  TokenErrorCode,
+  VerifyRequestResult,
+  verifyRequest,
+} from './middleware/node';

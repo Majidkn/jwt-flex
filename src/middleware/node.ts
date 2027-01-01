@@ -3,14 +3,17 @@ import { InvalidTokenError, MalformedTokenError, TokenExpiredError } from '../co
 import { extractToken } from '../core/extractors';
 import { verifyToken } from '../core/token';
 import { NodeJwtOptions, TokenErrorCode, VerifyRequestResult } from '../types/middleware';
+import { toVerifyOptions } from './options';
 
+export { TokenErrorCode };
 export type { NodeJwtOptions, VerifyRequestResult };
 
 export async function verifyRequest<T extends object>(
   req: IncomingMessage,
   options: NodeJwtOptions,
 ): Promise<VerifyRequestResult<T>> {
-  const { credentialsRequired = true, ...tokenOptions } = options;
+  const { credentialsRequired = true } = options;
+  const verifyOptions = toVerifyOptions(options);
 
   try {
     const token = extractToken(req, options);
@@ -28,7 +31,7 @@ export async function verifyRequest<T extends object>(
       return { isAuthenticated: true };
     }
 
-    const payload = await verifyToken<T>(token, tokenOptions);
+    const payload = await verifyToken<T>(token, verifyOptions);
     return {
       isAuthenticated: true,
       payload,

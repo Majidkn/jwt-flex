@@ -1,4 +1,5 @@
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { NoTokenError } from '../../src/core/errors';
 import { signToken } from '../../src/core/token';
 import { JwtAuthGuard, UseJwtAuth } from '../../src/middleware/nest';
 
@@ -95,43 +96,40 @@ describe('NestJS Guard', () => {
     expect(request.user).toMatchObject(payload);
   });
 
+  it.each([
+    ['missing', () => ({})],
+    ['malformed', () => ({ authorization: 'Bearer nope' })],
+    ['wrongly signed', () => ({ authorization: `Bearer ${token.slice(0, -4)}AAAA` })],
+  ])('should answer 401 when the token is %s', async (_name, headers) => {
+    await expect(guard.canActivate(mockExecutionContext(headers()))).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('should keep the original error as the cause', async () => {
+    await expect(guard.canActivate(mockExecutionContext({}))).rejects.toMatchObject({
+      cause: expect.any(NoTokenError),
+    });
+  });
+
+  // tests/package checks the decorator over HTTP in a running NestJS app.
   describe('UseJwtAuth decorator', () => {
-    it('should work as a method decorator', async () => {
-      class TestController {
-        @UseJwtAuth({ secret })
-        async testMethod(context: ExecutionContext) {
-          const request = context.switchToHttp().getRequest();
-          expect(request.user).toMatchObject(payload);
-          return 'success';
-        }
-      }
+    it('should put the guard on a class', () => {
+      @UseJwtAuth({ secret })
+      class TestController {}
 
-      const controller = new TestController();
-      const context = mockExecutionContext({
-        authorization: `Bearer ${token}`,
-      });
-
-      const result = await controller.testMethod(context);
-      expect(result).toBe('success');
+      expect(Reflect.getMetadata('__guards__', TestController)).toEqual([expect.any(JwtAuthGuard)]);
     });
 
-    it('should work as a class decorator', async () => {
-      @UseJwtAuth({ secret })
+    it('should put the guard on a method', () => {
       class TestController {
-        async testMethod(context: ExecutionContext) {
-          const request = context.switchToHttp().getRequest();
-          expect(request.user).toMatchObject(payload);
-          return 'success';
-        }
+        @UseJwtAuth({ secret })
+        handler() {}
       }
 
-      const controller = new TestController();
-      const context = mockExecutionContext({
-        authorization: `Bearer ${token}`,
-      });
-
-      const result = await controller.testMethod(context);
-      expect(result).toBe('success');
+      expect(Reflect.getMetadata('__guards__', TestController.prototype.handler)).toEqual([
+        expect.any(JwtAuthGuard),
+      ]);
     });
   });
 });
