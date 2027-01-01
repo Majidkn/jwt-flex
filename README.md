@@ -5,6 +5,8 @@
 
 Sign and verify JSON Web Tokens in NestJS, Express, Fastify and plain Node.js, with the same options everywhere. Built on [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken).
 
+It's small: a 10 kB download with two dependencies, `jsonwebtoken` and `fastify-plugin`.
+
 The API may still change before 1.0. See the [changelog](CHANGELOG.md).
 
 ## Install
