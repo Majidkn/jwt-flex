@@ -1,5 +1,5 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { applyDecorators, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { UnauthorizedException, UseGuards } from '@nestjs/common';
 import {
   InvalidTokenError,
   MalformedTokenError,
@@ -55,5 +55,5 @@ export class JwtAuthGuard<T extends object> implements CanActivate {
  * Protects a controller or a single route handler with `JwtAuthGuard`.
  */
 export function UseJwtAuth(options: NestJwtOptions): ClassDecorator & MethodDecorator {
-  return applyDecorators(UseGuards(new JwtAuthGuard(options)));
+  return UseGuards(new JwtAuthGuard(options));
 }
