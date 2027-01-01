@@ -10,6 +10,8 @@ export const rsa = generateKeyPairSync('rsa', {
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 });
 
+const base64url = (text: string) => Buffer.from(text).toString('base64url');
+
 const get = async (url: string, token?: string) => {
   const res = await fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} });
   return { status: res.status, body: await res.json() };
@@ -21,6 +23,8 @@ export async function checkProtected(url: string) {
   const refused = {
     missing: undefined,
     malformed: 'nope',
+    // Needs no secret: the payload is parsed before the signature is checked.
+    'not JSON in the payload': `${base64url('{"alg":"HS256","typ":"JWT"}')}.${base64url('nope')}.AAAA`,
     expired: await signToken({ id: 1 }, { secret, expiresIn: -10 }),
     'signed with another secret': await signToken({ id: 1 }, { secret: 'other' }),
   };

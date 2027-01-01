@@ -103,6 +103,14 @@ describe('Token Functions', () => {
       await expect(verifyToken(validToken, { secret })).rejects.toThrow(MalformedTokenError);
     });
 
+    it('should throw MalformedTokenError when the payload is not JSON', async () => {
+      jest.restoreAllMocks();
+      const [header] = (await signToken(payload, { secret })).split('.');
+      const crafted = `${header}.${Buffer.from('nope').toString('base64url')}.AAAA`;
+
+      await expect(verifyToken(crafted, { secret })).rejects.toThrow(MalformedTokenError);
+    });
+
     it('should verify tokens with specified algorithms', async () => {
       const mockVerify = jest.spyOn(jwt, 'verify');
       mockVerify.mockImplementationOnce(() => payload);
