@@ -290,7 +290,7 @@ The library provides specific error classes for better error handling:
 ### Error Types
 
 - `TokenExpiredError` - Thrown when the token has expired
-- `InvalidTokenError` - Thrown when the token signature is invalid
+- `InvalidTokenError` - Thrown when the token signature is invalid. If verifying failed for an unexpected reason, such as a key that doesn't fit one of `algorithms`, the original error is its `cause`
 - `MalformedTokenError` - Thrown when the token format is invalid
 - `HttpError` - Used in Fastify middleware for HTTP-specific errors (includes status code)
 

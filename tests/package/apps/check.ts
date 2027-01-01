@@ -50,10 +50,23 @@ export async function checkRs256(url: string) {
   assert.equal((await get(url, hs256)).status, 401, `${url}: HS256 token`);
 }
 
-/** The ES256 route must answer 401, not fail, when the signature has the wrong length. */
+/** Options for `checkEs256`. ES384 does not fit the P-256 key, which is a setup mistake. */
+export const es256Options = {
+  secret: ec.publicKey,
+  algorithms: ['ES256' as const, 'ES384' as const],
+};
+
+/** The route must answer 401, not fail, to crafted tokens that make jsonwebtoken throw raw errors. */
 export async function checkEs256(url: string) {
   const good = await signToken({ id: 1 }, { secret: ec.privateKey, algorithm: 'ES256' });
-  const wrongLength = `${good.slice(0, good.lastIndexOf('.'))}.AAAA`;
+  const [header, payload, signature] = good.split('.');
+  const es384Header = base64url('{"alg":"ES384","typ":"JWT"}');
+  const refused = {
+    'wrong-length signature': `${header}.${payload}.AAAA`,
+    "algorithm that doesn't fit the key": `${es384Header}.${payload}.${signature}`,
+  };
   assert.equal((await get(url, good)).status, 200, `${url}: ES256 token`);
-  assert.equal((await get(url, wrongLength)).status, 401, `${url}: wrong-length signature`);
+  for (const [name, token] of Object.entries(refused)) {
+    assert.equal((await get(url, token)).status, 401, `${url}: ${name}`);
+  }
 }

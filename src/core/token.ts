@@ -58,6 +58,8 @@ export async function verifyToken<T extends object>(
     if (error instanceof SyntaxError || error instanceof TypeError) {
       throw new MalformedTokenError();
     }
-    throw error;
+    // The token picks the algorithm, so it can trigger errors about a key that doesn't fit one of
+    // `algorithms`. Refuse the token, and keep the error so that the setup mistake can be found.
+    throw new InvalidTokenError({ cause: error });
   }
 }

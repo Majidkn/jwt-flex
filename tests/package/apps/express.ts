@@ -1,7 +1,7 @@
 import express from 'express';
 import { expressMiddleware } from 'jwt-flex/express';
 import type { AddressInfo } from 'node:net';
-import { checkEs256, checkProtected, checkRs256, ec, rsa, secret } from './check.js';
+import { checkEs256, checkProtected, checkRs256, es256Options, rsa, secret } from './check.js';
 
 const app = express();
 app.get('/protected', expressMiddleware({ secret }), (req, res) => {
@@ -14,13 +14,9 @@ app.get(
     res.json({ user: req.user });
   },
 );
-app.get(
-  '/es256',
-  expressMiddleware({ secret: ec.publicKey, algorithms: ['ES256'] }),
-  (req, res) => {
-    res.json({ user: req.user });
-  },
-);
+app.get('/es256', expressMiddleware(es256Options), (req, res) => {
+  res.json({ user: req.user });
+});
 
 const server = app.listen(0, '127.0.0.1', async () => {
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
