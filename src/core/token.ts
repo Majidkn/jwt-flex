@@ -53,6 +53,10 @@ export async function verifyToken<T extends object>(
       }
       throw new InvalidTokenError();
     }
+    // jsonwebtoken lets this through when the payload isn't JSON, before it checks the signature
+    if (error instanceof SyntaxError) {
+      throw new MalformedTokenError();
+    }
     throw error;
   }
 }
