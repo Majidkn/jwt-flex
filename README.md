@@ -35,26 +35,16 @@ pnpm add jwt-flex
 bun add jwt-flex
 ```
 
-## Package Size
+## Requirements
 
-The library is highly optimized for size with code splitting and separate bundles for each framework:
+- Node.js 18 or higher
+- For the framework integrations: Express 4 or 5, Fastify 4 or 5, NestJS 10, 11 or 12
 
-Framework-specific entry points (additional functionality loaded on demand):
-
-- Core functionality: 0.33 KB
-- Express middleware: 0.42 KB
-- Fastify plugin: 2.20 KB
-- NestJS guard: 0.80 KB
-- Node.js utilities: 0.74 KB
-
-Shared core bundles (loaded once and shared):
-
-- Core utilities: 59.80 KB
-- Shared helpers: 0.11 KB
+Some framework versions need a newer Node.js than 18.
 
 ## Usage
 
-Each framework integration is available as a separate import to keep bundle sizes minimal:
+Each framework integration is a separate import, so you only load the framework you use:
 
 ```typescript
 // Core JWT functionality
@@ -137,7 +127,7 @@ export class ProtectedController {
   }
 }
 
-// Or use as a decorator
+// Or use as a decorator, on a controller or a single route
 @UseJwtAuth({ secret: 'your-secret' })
 export class ProtectedController {
   @Get()
@@ -146,6 +136,8 @@ export class ProtectedController {
   }
 }
 ```
+
+The guard answers 401 when the token is missing, expired or not valid. The exception's `cause` is the original error, such as `TokenExpiredError`.
 
 ### Pure Node.js
 
@@ -289,6 +281,7 @@ All middleware adapters (Express, Fastify, NestJS, Node.js) accept these options
 - `credentialsRequired?: boolean` - Whether to require authentication (default: true)
 - `extractors?: TokenExtractor[]` - Custom token extractors
 - `algorithms?: string[]` - Allowed algorithms (default: ['HS256'])
+- `algorithm?: string` - Shorthand for `algorithms` with one entry
 
 ## Error Handling
 
@@ -349,10 +342,9 @@ bun install
 
 ### Scripts
 
-- `bun run build` - Build everything (JS bundles + TypeScript declarations)
-- `bun run build:js` - Build and optimize JS bundles only
-- `bun run build:types` - Generate TypeScript declarations only
-- `bun run test` - Run tests
+- `bun run build` - Build the library and its TypeScript declarations
+- `bun run test` - Run the unit tests
+- `bun run test:package` - Test the built package in real apps (run the build first)
 - `bun run lint` - Run ESLint
 - `bun run format` - Format code with Prettier
 - `bun run format:check` - Check code formatting
@@ -360,32 +352,9 @@ bun install
 
 ### Building
 
-The project uses Bun's build system with advanced optimizations:
+`bun run build` compiles `src` to `dist` with TypeScript. The output is CommonJS with type declarations, which works with both `require` and `import`.
 
-```bash
-# Clean and build everything
-bun run build
-
-# Individual build steps
-bun run build:js    # Build and optimize JS bundles
-bun run build:types # Generate TypeScript declarations
-```
-
-The build process:
-
-1. Uses code splitting to share common code
-2. Minifies and optimizes each bundle
-3. Generates separate entry points for each framework
-4. Creates TypeScript declaration files
-5. Supports both ESM and CommonJS formats
-
-Output bundles:
-
-- Framework entry points (0.33 KB - 2.12 KB each)
-- Shared core bundle (59.71 KB, loaded once)
-- TypeScript declarations for all modules
-
-The project uses a single TypeScript configuration for both development and production builds, making it easier to maintain and extend.
+`bun run test:package` packs the built library, installs it into small NestJS, Express, Fastify and plain Node.js apps, and sends them real requests. Add a name to run only some of them, such as `node tests/package/run.mjs nest`.
 
 ## Contributing
 
@@ -402,7 +371,7 @@ Before submitting a PR:
 1. Make sure all tests pass: `bun run test`
 2. Run the linter: `bun run lint`
 3. Check code formatting: `bun run format:check`
-4. Build the project: `bun run build`
+4. Build the project and test the package: `bun run build && bun run test:package`
 
 ## License
 

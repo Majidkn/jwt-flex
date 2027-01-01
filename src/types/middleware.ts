@@ -1,9 +1,11 @@
-import { JwtOptions, TokenExtractorOptions } from '../core/types';
+import { JwtOptions, TokenExtractorOptions, VerifyOptions } from '../core/types';
 
 /**
  * Base interface for JWT middleware options
  */
-export interface BaseJwtOptions extends JwtOptions, TokenExtractorOptions {
+export interface BaseJwtOptions extends VerifyOptions, TokenExtractorOptions {
+  /** Shorthand for `algorithms` with one entry. Ignored when `algorithms` is set. */
+  algorithm?: JwtOptions['algorithm'];
   credentialsRequired?: boolean;
 }
 

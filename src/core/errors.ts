@@ -25,3 +25,16 @@ export class NoTokenError extends Error {
     this.name = 'NoTokenError';
   }
 }
+
+/**
+ * Error with an HTTP status code. The Fastify plugin throws it for requests it refuses.
+ */
+export class HttpError extends Error {
+  constructor(
+    public statusCode: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}

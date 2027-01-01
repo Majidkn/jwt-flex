@@ -20,7 +20,7 @@ jobs:
         run: bun install
 
       - name: Run tests
-        run: bun test
+        run: bun run test
 
       - name: Run lint
         run: bun run lint
@@ -33,6 +33,9 @@ jobs:
         with:
           node-version: '20.x'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Test the package in real apps
+        run: bun run test:package
 
       - name: Publish to NPM
         run: npm publish

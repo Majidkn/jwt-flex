@@ -2,13 +2,22 @@ import { NextFunction, Request, Response } from 'express';
 import { NoTokenError } from '../core/errors';
 import { extractToken } from '../core/extractors';
 import { verifyToken } from '../core/token';
-import '../types/http';
 import { ExpressJwtOptions } from '../types/middleware';
+import { toVerifyOptions } from './options';
 
 export type { ExpressJwtOptions };
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: unknown;
+    }
+  }
+}
+
 export const expressMiddleware = <T extends object>(options: ExpressJwtOptions) => {
-  const { credentialsRequired = true, ...tokenOptions } = options;
+  const { credentialsRequired = true } = options;
+  const verifyOptions = toVerifyOptions(options);
 
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -22,7 +31,7 @@ export const expressMiddleware = <T extends object>(options: ExpressJwtOptions) 
         return next();
       }
 
-      const payload = await verifyToken<T>(token, tokenOptions);
+      const payload = await verifyToken<T>(token, verifyOptions);
       req.user = payload;
       next();
     } catch (error) {
