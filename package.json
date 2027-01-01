@@ -1,6 +1,6 @@
 {
   "name": "jwt-flex",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Sign and verify JSON Web Tokens in NestJS, Express, Fastify and plain Node.js",
   "main": "dist/core.js",
   "types": "dist/core.d.ts",
