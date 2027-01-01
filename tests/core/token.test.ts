@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'crypto';
 import jwt from 'jsonwebtoken';
 import { InvalidTokenError, MalformedTokenError, TokenExpiredError } from '../../src/core/errors';
 import { signToken, verifyToken } from '../../src/core/token';
@@ -110,6 +111,28 @@ describe('Token Functions', () => {
 
       await expect(verifyToken(crafted, { secret })).rejects.toThrow(MalformedTokenError);
     });
+
+    it.each([
+      ['ES256', 'P-256'],
+      ['ES384', 'P-384'],
+      ['ES512', 'P-521'],
+    ] as const)(
+      'should throw MalformedTokenError when an %s signature has the wrong length',
+      async (algorithm, namedCurve) => {
+        jest.restoreAllMocks();
+        const { privateKey, publicKey } = generateKeyPairSync('ec', {
+          namedCurve,
+          publicKeyEncoding: { type: 'spki', format: 'pem' },
+          privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+        });
+        const good = await signToken(payload, { secret: privateKey, algorithm });
+        const crafted = `${good.slice(0, good.lastIndexOf('.'))}.AAAA`;
+        const options = { secret: publicKey, algorithms: [algorithm] };
+
+        await expect(verifyToken(good, options)).resolves.toMatchObject(payload);
+        await expect(verifyToken(crafted, options)).rejects.toThrow(MalformedTokenError);
+      },
+    );
 
     it('should verify tokens with specified algorithms', async () => {
       const mockVerify = jest.spyOn(jwt, 'verify');

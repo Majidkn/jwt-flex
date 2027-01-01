@@ -53,8 +53,9 @@ export async function verifyToken<T extends object>(
       }
       throw new InvalidTokenError();
     }
-    // jsonwebtoken lets this through when the payload isn't JSON, before it checks the signature
-    if (error instanceof SyntaxError) {
+    // jsonwebtoken lets these through for crafted tokens: a SyntaxError when the payload isn't JSON,
+    // and a TypeError when an ES256, ES384 or ES512 signature has the wrong length
+    if (error instanceof SyntaxError || error instanceof TypeError) {
       throw new MalformedTokenError();
     }
     throw error;

@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `@UseJwtAuth` on a single route no longer answers 500 to every request
 - `JwtAuthGuard` answers 401 instead of 500 when the token is missing, expired or not valid
-- A token whose payload is not JSON is refused as malformed. It caused a 500 in NestJS and Fastify, and could crash a plain Node.js server.
+- A token whose payload is not JSON, or whose ES256, ES384 or ES512 signature has the wrong length, is refused as malformed. It caused a 500 in NestJS and Fastify, and could crash a plain Node.js server.
 - `require('jwt-flex')` works, and `import` works on Node.js 18 and early Node.js 20
 - The package includes its TypeScript declarations
 - The `algorithms` option of the middleware is in the types, and the `algorithm` option is no longer ignored
