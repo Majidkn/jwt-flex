@@ -1,7 +1,7 @@
 {
   "name": "jwt-flex",
   "version": "0.1.1",
-  "description": "Lightweight JWT authentication library for Node.js, Express, Fastify, NestJS, and pure Node",
+  "description": "Sign and verify JSON Web Tokens in NestJS, Express, Fastify and plain Node.js",
   "main": "dist/core.js",
   "types": "dist/core.d.ts",
   "exports": {
