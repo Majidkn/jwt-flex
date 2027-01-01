@@ -45,21 +45,17 @@ export async function verifyToken<T extends object>(
     }
     if (error instanceof jwt.JsonWebTokenError) {
       const msg = error.message.toLowerCase();
-      if (msg.includes('signature')) {
-        throw new InvalidTokenError();
-      }
       if (msg.includes('malformed') || msg.includes('invalid token')) {
         throw new MalformedTokenError();
       }
-      throw new InvalidTokenError();
     }
     // jsonwebtoken lets these through for crafted tokens: a SyntaxError when the payload isn't JSON,
     // and a TypeError when an ES256, ES384 or ES512 signature has the wrong length
     if (error instanceof SyntaxError || error instanceof TypeError) {
       throw new MalformedTokenError();
     }
-    // The token picks the algorithm, so it can trigger errors about a key that doesn't fit one of
-    // `algorithms`. Refuse the token, and keep the error so that the setup mistake can be found.
+    // Not only bad signatures end up here. The token picks the algorithm, so it can also trigger
+    // errors about the key. Refuse the token, and keep the error so a setup mistake can be found.
     throw new InvalidTokenError({ cause: error });
   }
 }

@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `@UseJwtAuth` on a single route no longer answers 500 to every request
 - `JwtAuthGuard` answers 401 instead of 500 when the token is missing, expired or not valid
 - A token whose payload is not JSON, or whose ES256, ES384 or ES512 signature has the wrong length, is refused as malformed. It caused a 500 in NestJS and Fastify, and could crash a plain Node.js server.
-- A token is refused as invalid when `algorithms` allows its algorithm but the key doesn't fit it. It caused the same failures. The original error is the `cause` of the `InvalidTokenError`.
+- A token is refused as invalid when `algorithms` allows its algorithm but the key doesn't fit it. It caused the same failures.
 - `require('jwt-flex')` works, and `import` works on Node.js 18 and early Node.js 20
 - The package includes its TypeScript declarations
 - The `algorithms` option of the middleware is in the types, and the `algorithm` option is no longer ignored
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `verifyToken` throws `InvalidTokenError` for any unexpected error while verifying, with the original error as its `cause`
+- `verifyToken` throws `InvalidTokenError` for any unexpected error while verifying. The original error is the `cause` of every `InvalidTokenError`, and the Fastify plugin's `HttpError` has a `cause` too.
 - `JwtAuthGuard` throws NestJS's `UnauthorizedException`. The original error, such as `TokenExpiredError`, is its `cause`. Exception filters that catch the original errors need to change.
 - `UseJwtAuth` no longer takes a type argument
 - The middleware options no longer include `expiresIn`, which had no effect

@@ -154,6 +154,16 @@ describe('Token Functions', () => {
       await expect(result).rejects.toMatchObject({ cause: error });
     });
 
+    it('should show a missing secret in the cause', async () => {
+      jest.restoreAllMocks();
+      const signed = await signToken(payload, { secret });
+
+      await expect(verifyToken(signed, { secret: '' })).rejects.toMatchObject({
+        name: 'InvalidTokenError',
+        cause: { message: 'secret or public key must be provided' },
+      });
+    });
+
     it("should refuse a token whose algorithm is allowed but doesn't fit the key", async () => {
       jest.restoreAllMocks();
       const { publicKey } = generateKeyPairSync('ec', {

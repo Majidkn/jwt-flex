@@ -46,7 +46,7 @@ async function jwtPlugin<T extends object>(fastify: FastifyInstance, options: Fa
       };
 
       if (error instanceof Error && error.constructor.name in errorMap) {
-        throw new HttpError(401, errorMap[error.constructor.name].message);
+        throw new HttpError(401, errorMap[error.constructor.name].message, { cause: error });
       }
 
       throw error;

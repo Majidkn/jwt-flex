@@ -6,7 +6,7 @@ export class TokenExpiredError extends Error {
 }
 
 export class InvalidTokenError extends Error {
-  /** @param options - `cause` is the original error when it may point to a setup mistake */
+  /** @param options - `cause` is the original error, which shows if the setup is wrong */
   constructor(options?: { cause?: unknown }) {
     super('Invalid token signature', options);
     this.name = 'InvalidTokenError';
@@ -34,8 +34,9 @@ export class HttpError extends Error {
   constructor(
     public statusCode: number,
     message: string,
+    options?: { cause?: unknown },
   ) {
-    super(message);
+    super(message, options);
     this.name = 'HttpError';
   }
 }
