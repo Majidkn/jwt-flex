@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { type FastifyJwtOptions, fastifyPlugin } from 'jwt-flex/fastify';
-import { checkProtected, checkRs256, rsa, secret } from './check.js';
+import { checkEs256, checkProtected, checkRs256, ec, rsa, secret } from './check.js';
 
 async function withApp(options: FastifyJwtOptions, check: (url: string) => Promise<void>) {
   const app: FastifyInstance = Fastify();
@@ -17,6 +17,7 @@ async function withApp(options: FastifyJwtOptions, check: (url: string) => Promi
 async function main() {
   await withApp({ secret }, checkProtected);
   await withApp({ secret: rsa.publicKey, algorithm: 'RS256' }, checkRs256);
+  await withApp({ secret: ec.publicKey, algorithm: 'ES256' }, checkEs256);
 }
 
 main().catch((error) => {
